@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIM Usage Compiler</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #ffffff;
+      color: #111827;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      padding: 40px 20px 60px;
+    }
+
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 19px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      color: #111827;
+    }
+
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    .box {
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      padding: 22px;
+      margin-bottom: 16px;
+    }
+
+    .title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #111827;
+      margin-bottom: 16px;
+    }
+
+    /* Page 1: Big Option Buttons */
+    .option-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 560px) {
+      .option-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .option-card {
+      padding: 20px 18px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #111827;
+      font-size: 15px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .option-card:hover {
+      border-color: #1d4ed8;
+      background: #f8fafc;
+      color: #1d4ed8;
+    }
+
+    .option-card.selected {
+      border: 2px solid #1d4ed8;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    /* Buttons */
+    .btn {
+      height: 38px;
+      padding: 0 18px;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #111827;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      background: #f9fafb;
+    }
+
+    .btn-primary {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: #1e40af;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Upload Groups & Selected Feedback Box */
+    .input-section {
+      margin-bottom: 20px;
+    }
+
+    .input-section:last-of-type {
+      margin-bottom: 0;
+    }
+
+    .input-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 8px;
+    }
+
+    .button-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .or-word {
+      color: #6b7280;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .picked-card {
+      display: none;
+      margin-top: 10px;
+      padding: 12px 14px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 5px;
+      color: #166534;
+      font-size: 13px;
+    }
+
+    .picked-card.visible {
+      display: block;
+    }
+
+    .picked-header {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .picked-list {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #15803d;
+      margin-top: 4px;
+      max-height: 110px;
+      overflow-y: auto;
+    }
+
+    .nav-bar {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* Running & Error Box */
+    .progress-track {
+      height: 10px;
+      background: #e5e7eb;
+      border-radius: 5px;
+      overflow: hidden;
+      margin: 14px 0 10px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #1d4ed8;
+      transition: width 0.2s ease;
+    }
+
+    .error-box {
+      display: none;
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 5px;
+      color: #991b1b;
+      font-size: 13px;
+    }
+
+    .error-box.visible {
+      display: block;
+    }
+
+    /* Results Page */
+    .download-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .summary-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .summary-item {
+      border: 1px solid #e5e7eb;
+      border-radius: 5px;
+      padding: 12px 14px;
+      background: #f9fafb;
+    }
+
+    .summary-item-label {
+      font-size: 12px;
+      color: #6b7280;
+      margin-bottom: 4px;
+    }
+
+    .summary-item-val {
+      font-size: 16px;
+      font-weight: 600;
+      color: #111827;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .missing-row {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border: 1px solid #fde68a;
+      background: #fffbeb;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .missing-label {
+      font-weight: 600;
+      color: #92400e;
+    }
+
+    .missing-days-list {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .day-pill {
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: #ffffff;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .complete-row {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border: 1px solid #bbf7d0;
+      background: #f0fdf4;
+      border-radius: 5px;
+      color: #166534;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .notice-box {
+      display: none;
+      margin-bottom: 16px;
+      padding: 14px 16px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      color: #1e3a8a;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    .notice-box.visible {
+      display: block;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 680px) {
+      .result-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+    }
+
+    th {
+      font-size: 12px;
+      font-weight: 600;
+      color: #4b5563;
+      background: #f9fafb;
+    }
+
+    td.num, th.num {
+      text-align: right;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    tr.total-row td {
+      font-weight: 700;
+      background: #f9fafb;
+      border-top: 1px solid #d1d5db;
+      border-bottom: none;
+    }
+
+    .chart-area {
+      width: 100%;
+      height: 240px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrap">
+    <h1>SIM Usage Compiler</h1>
+
+    <!-- Hidden File Inputs -->
+    <input type="file" id="inputFolder" webkitdirectory directory multiple style="display:none" onchange="onPickDaily('folder', this.files)" />
+    <input type="file" id="inputFiles" multiple accept=".xlsx,.csv" style="display:none" onchange="onPickDaily('file', this.files)" />
+    <input type="file" id="inputBase" accept=".xlsx,.csv" style="display:none" onchange="onPickBase(this.files)" />
+
+    <!-- PAGE 1: Choose Option -->
+    <div id="page1" class="page active">
+      <div class="box">
+        <div class="title">Choose an option</div>
+        <div class="option-grid">
+          <button type="button" class="option-card" onclick="startMode('folder')">
+            Upload Month Folder
+          </button>
+          <button type="button" class="option-card" onclick="startMode('append')">
+            Append to Existing Excel File
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 2: Upload Folder / File(s) -->
+    <div id="page2" class="page">
+      <div class="box">
+        <div id="page2Title" class="title">Upload Month Folder</div>
+
+        <!-- Daily Folder / File Input (On Top) -->
+        <div class="input-section">
+          <div id="dailySectionLabel" class="input-label">Month Folder</div>
+          <div class="button-row">
+            <button type="button" class="btn" onclick="document.getElementById('inputFolder').click()">Choose Folder</button>
+            <span id="orSpan" class="or-word" style="display:none;">or</span>
+            <button type="button" id="btnPickFile" class="btn" style="display:none;" onclick="document.getElementById('inputFiles').click()">Choose File</button>
+          </div>
+
+          <div id="dailyPickedCard" class="picked-card">
+            <div id="dailyPickedHeader" class="picked-header"></div>
+            <div id="dailyPickedList" class="picked-list"></div>
+          </div>
+        </div>
+
+        <!-- Existing Excel File Input (Below, only for Append mode) -->
+        <div id="baseSection" class="input-section" style="display:none;">
+          <div class="input-label">Existing Excel File (.xlsx)</div>
+          <div class="button-row">
+            <button type="button" class="btn" onclick="document.getElementById('inputBase').click()">Choose Excel File</button>
+          </div>
+
+          <div id="basePickedCard" class="picked-card">
+            <div id="basePickedHeader" class="picked-header"></div>
+          </div>
+        </div>
+
+        <div class="nav-bar">
+          <button type="button" class="btn" onclick="goToPage(1)">Back</button>
+          <button type="button" id="page2NextBtn" class="btn btn-primary" disabled onclick="goToPage(3)">Next</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 3: Choose Output Format (.xlsx or .csv) -->
+    <div id="page3" class="page">
+      <div class="box">
+        <div class="title">Choose output format</div>
+        <div class="option-grid">
+          <button type="button" id="fmtXlsx" class="option-card selected" onclick="selectFormat('xlsx')">
+            Excel File (.xlsx)
+          </button>
+          <button type="button" id="fmtCsv" class="option-card" onclick="selectFormat('csv')">
+            CSV File (.csv)
+          </button>
+        </div>
+
+        <div class="nav-bar">
+          <button type="button" class="btn" onclick="goToPage(2)">Back</button>
+          <button type="button" class="btn btn-primary" onclick="runCompilation()">Run</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 4: Running / Error Page -->
+    <div id="page4" class="page">
+      <div class="box">
+        <div id="runningTitle" class="title">Running...</div>
+        <div id="runningMsg" style="font-size:13px;color:#4b5563;">Starting...</div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+
+        <div id="errorBox" class="error-box"></div>
+
+        <div id="errorNav" class="nav-bar" style="display:none;">
+          <button type="button" class="btn" onclick="goToPage(2)">Back to Files</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 5: Results Page -->
+    <div id="page5" class="page">
+      <!-- Already-in-file Notice Box -->
+      <div id="alreadyNoticeBox" class="notice-box"></div>
+
+      <!-- Download Box -->
+      <div class="box">
+        <div class="download-row">
+          <div>
+            <div style="font-size:12px;color:#6b7280;">Processed Output File</div>
+            <strong id="outFileTitle" style="font-size:16px;">NOVEMBER_2026_11.xlsx</strong>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a id="downloadLink" class="btn btn-primary" href="/api/download" download>Download File</a>
+            <button type="button" class="btn" onclick="resetAll()">Start New Run</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Run Summary Box -->
+      <div class="box">
+        <div class="title" style="margin-bottom:12px;">Run Summary</div>
+        <div class="summary-grid">
+          <div class="summary-item">
+            <div class="summary-item-label">Month</div>
+            <div id="sumMonth" class="summary-item-val">—</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-item-label">Days Added Now</div>
+            <div id="sumAddedDays" class="summary-item-val">—</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-item-label">Days in File</div>
+            <div id="sumDaysRatio" class="summary-item-val">—</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-item-label">Total SIMs</div>
+            <div id="sumTotalSims" class="summary-item-val">—</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-item-label">SIMs With Usage</div>
+            <div id="sumActiveSims" class="summary-item-val">—</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-item-label">New SIMs Added</div>
+            <div id="sumNewSims" class="summary-item-val">0</div>
+          </div>
+        </div>
+        <div id="missingContainer"></div>
+      </div>
+
+      <!-- Summary Table & Chart Box -->
+      <div class="box">
+        <div class="result-grid">
+          <div>
+            <div class="title" style="margin-bottom:10px;">Summary</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Days With Usage</th>
+                  <th class="num">Number of SIMs</th>
+                </tr>
+              </thead>
+              <tbody id="summaryTbody"></tbody>
+            </table>
+          </div>
+
+          <div>
+            <div class="title" style="margin-bottom:10px;">Chart</div>
+            <div id="chartArea" class="chart-area"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let currentMode = 'folder';
+    let outputFormat = 'xlsx';
+    let dailyFiles = [];
+    let baseFile = null;
+    let folderName = '';
+    let pollTimer = null;
+    let latestAnalytics = null;
+    let preExistingDates = new Set();
+
+    function fmt(n) {
+      return Number(n || 0).toLocaleString('en-US');
+    }
+
+    function goToPage(num) {
+      for (let i = 1; i <= 5; i++) {
+        document.getElementById('page' + i).classList.toggle('active', i === num);
+      }
+      if (num === 5 && latestAnalytics) {
+        drawChart(latestAnalytics);
+      }
+    }
+
+    function startMode(m) {
+      currentMode = m;
+      dailyFiles = [];
+      baseFile = null;
+      folderName = '';
+
+      document.getElementById('inputFolder').value = '';
+      document.getElementById('inputFiles').value = '';
+      document.getElementById('inputBase').value = '';
+      document.getElementById('dailyPickedCard').classList.remove('visible');
+      document.getElementById('basePickedCard').classList.remove('visible');
+
+      if (m === 'append') {
+        document.getElementById('page2Title').textContent = 'Append to Existing Excel File';
+        document.getElementById('dailySectionLabel').textContent = 'Folder or Daily File to Append';
+        document.getElementById('orSpan').style.display = 'inline';
+        document.getElementById('btnPickFile').style.display = 'inline-flex';
+        document.getElementById('baseSection').style.display = 'block';
+      } else {
+        document.getElementById('page2Title').textContent = 'Upload Month Folder';
+        document.getElementById('dailySectionLabel').textContent = 'Month Folder';
+        document.getElementById('orSpan').style.display = 'none';
+        document.getElementById('btnPickFile').style.display = 'none';
+        document.getElementById('baseSection').style.display = 'none';
+      }
+
+      updatePage2Next();
+      goToPage(2);
+    }
+
+    function onPickDaily(sourceType, fileList) {
+      if (!fileList || !fileList.length) return;
+      const valid = [];
+      let detectedFolder = '';
+
+      for (const f of fileList) {
+        const rel = (f.webkitRelativePath || f.name || '').replace(/\\/g, '/');
+        const parts = rel.split('/').map(s => s.trim()).filter(Boolean);
+        if (!parts.length) continue;
+
+        // Ignore hidden folders like .working or hidden files
+        if (parts.some(p => p.startsWith('.'))) continue;
+
+        if (parts.length > 1 && !detectedFolder) {
+          detectedFolder = parts[0];
+        }
+
+        const bname = parts[parts.length - 1];
+        if (bname.startsWith('~$') || bname.startsWith('.')) continue;
+        if (!/\.(xlsx|csv)$/i.test(bname)) continue;
+
+        const low = bname.toLowerCase();
+        if (low === 'data.csv' || low === 'files_read.csv' || low.startsWith('sim_usage_')) continue;
+        if (detectedFolder && bname.replace(/\.(xlsx|csv)$/i, '').toLowerCase() === detectedFolder.toLowerCase()) continue;
+
+        valid.push(f);
+      }
+
+      dailyFiles = valid;
+      if (detectedFolder) {
+        folderName = detectedFolder;
+      }
+
+      const card = document.getElementById('dailyPickedCard');
+      const header = document.getElementById('dailyPickedHeader');
+      const list = document.getElementById('dailyPickedList');
+
+      if (valid.length > 0) {
+        card.classList.add('visible');
+        if (sourceType === 'folder' || detectedFolder) {
+          header.textContent = `Uploaded Folder: ${detectedFolder || 'Selected Folder'} (${valid.length} Excel/CSV file${valid.length > 1 ? 's' : ''})`;
+        } else {
+          header.textContent = `Uploaded: ${valid.length} file${valid.length > 1 ? 's' : ''}`;
+        }
+        list.innerHTML = valid.map(f => `&bull; ${f.name}`).join('<br/>');
+      } else {
+        card.classList.add('visible');
+        header.textContent = 'No valid .xlsx or .csv report files found in selection.';
+        list.innerHTML = '';
+      }
+
+      updatePage2Next();
+    }
+
+    function onPickBase(fileList) {
+      if (!fileList || !fileList.length) return;
+      baseFile = fileList[0];
+      const stem = baseFile.name.replace(/\.(xlsx|csv)$/i, '').trim();
+      if (stem) folderName = stem;
+
+      const card = document.getElementById('basePickedCard');
+      const header = document.getElementById('basePickedHeader');
+      card.classList.add('visible');
+      header.textContent = `Uploaded Existing File: ${baseFile.name}`;
+
+      updatePage2Next();
+    }
+
+    function updatePage2Next() {
+      const hasDaily = dailyFiles.length > 0;
+      const hasBase = currentMode === 'folder' || (baseFile !== null);
+      document.getElementById('page2NextBtn').disabled = !(hasDaily && hasBase);
+    }
+
+    function selectFormat(fmt) {
+      outputFormat = fmt;
+      document.getElementById('fmtXlsx').classList.toggle('selected', fmt === 'xlsx');
+      document.getElementById('fmtCsv').classList.toggle('selected', fmt === 'csv');
+    }
+
+    async function inspectFileText(file) {
+      const name = (file.name || '').toLowerCase();
+      if (name.endsWith('.csv')) {
+        const head = await file.slice(0, 8192).text();
+        const firstLine = (head.split(/\r?\n/)[0] || '');
+        return firstLine;
+      }
+      if (name.endsWith('.xlsx')) {
+        try {
+          const tailSize = Math.min(file.size, 65557);
+          const tailBuf = await file.slice(file.size - tailSize).arrayBuffer();
+          const dv = new DataView(tailBuf);
+          let eocdPos = -1;
+          for (let i = tailBuf.byteLength - 22; i >= 0; i--) {
+            if (dv.getUint32(i, true) === 0x06054b50) {
+              eocdPos = i;
+              break;
+            }
+          }
+          if (eocdPos < 0) return null;
+          const cdEntries = dv.getUint16(eocdPos + 10, true);
+          const cdSize = dv.getUint32(eocdPos + 12, true);
+          const cdOffset = dv.getUint32(eocdPos + 16, true);
+          const cdBuf = await file.slice(cdOffset, cdOffset + cdSize).arrayBuffer();
+          const cdv = new DataView(cdBuf);
+          let ptr = 0;
+          const dec = new TextDecoder('utf-8');
+          const targets = [];
+          for (let e = 0; e < cdEntries && ptr + 46 <= cdBuf.byteLength; e++) {
+            if (cdv.getUint32(ptr, true) !== 0x02014b50) break;
+            const method = cdv.getUint16(ptr + 10, true);
+            const compSize = cdv.getUint32(ptr + 20, true);
+            const fnLen = cdv.getUint16(ptr + 28, true);
+            const exLen = cdv.getUint16(ptr + 30, true);
+            const cmLen = cdv.getUint16(ptr + 32, true);
+            const lhoff = cdv.getUint32(ptr + 42, true);
+            const fn = dec.decode(new Uint8Array(cdBuf, ptr + 46, fnLen));
+            if (fn === 'xl/sharedStrings.xml' || fn === 'xl/worksheets/sheet1.xml') {
+              targets.push({ fn, method, compSize, lhoff });
+            }
+            ptr += 46 + fnLen + exLen + cmLen;
+          }
+          let combined = '';
+          for (const t of targets) {
+            // For huge sheet1.xml, only decompress if sharedStrings wasn't enough or limit read
+            if (t.fn === 'xl/worksheets/sheet1.xml' && combined.length > 0) continue;
+            const lhBuf = await file.slice(t.lhoff, t.lhoff + 30).arrayBuffer();
+            const ldv = new DataView(lhBuf);
+            if (ldv.getUint32(0, true) !== 0x04034b50) continue;
+            const lfnLen = ldv.getUint16(26, true);
+            const lexLen = ldv.getUint16(28, true);
+            const dataStart = t.lhoff + 30 + lfnLen + lexLen;
+            const readLen = Math.min(t.compSize, 65536);
+            const compSlice = file.slice(dataStart, dataStart + readLen);
+            if (t.method === 0) {
+              combined += await compSlice.text();
+            } else if (t.method === 8 && typeof DecompressionStream !== 'undefined') {
+              try {
+                const ds = new DecompressionStream('deflate-raw');
+                const reader = compSlice.stream().pipeThrough(ds).getReader();
+                const chunks = [];
+                let total = 0;
+                while (total < 32768) {
+                  const { value, done } = await reader.read();
+                  if (value) {
+                    chunks.push(value);
+                    total += value.byteLength;
+                  }
+                  if (done) break;
+                }
+                try { reader.cancel(); } catch (_) {}
+                for (const c of chunks) combined += dec.decode(c, { stream: true });
+              } catch (_) {}
+            }
+          }
+          return combined || null;
+        } catch (e) {
+          return null;
+        }
+      }
+      return null;
+    }
+
+    async function validateUploadedFiles() {
+      // 1. In Append mode, validate the Existing Excel File has msisdn and data_usage_YYYY-MM-DD
+      if (currentMode === 'append' && baseFile) {
+        const text = await inspectFileText(baseFile);
+        if (text !== null) {
+          const hasMsisdn = /\bmsisdn\b/i.test(text);
+          const hasCompiledCol = /data_usage_\d{4}-\d{2}-\d{2}/i.test(text) || /DA_data_usage_byte_\d{4}-\d{2}-\d{2}/i.test(text);
+          if (!hasMsisdn || !hasCompiledCol) {
+            return `This file is not compatible: "${baseFile.name}" is not a valid compiled SIM usage workbook. Please select a compiled monthly SIM usage Excel file (containing msisdn and data_usage_YYYY-MM-DD columns).`;
+          }
+        }
+      }
+
+      // 2. Validate every daily report file has msisdn and DA_data_usage_byte
+      for (const f of dailyFiles) {
+        const text = await inspectFileText(f);
+        if (text !== null) {
+          const hasMsisdn = /\bmsisdn\b/i.test(text);
+          const hasUsage = /\bDA_data_usage_byte\b/i.test(text);
+          if (!hasMsisdn || !hasUsage) {
+            return `This file is not compatible: "${f.name}" is not a valid daily SIM usage report (missing required "msisdn" and "DA_data_usage_byte" columns).`;
+          }
+        }
+      }
+      return null;
+    }
+
+    async function runCompilation() {
+      preExistingDates = new Set();
+      if (currentMode === 'append') {
+        try {
+          const stRes = await fetch('/api/state');
+          const stData = await stRes.json();
+          if (stData && stData.analytics && stData.analytics.compiled_dates) {
+            stData.analytics.compiled_dates.forEach(d => preExistingDates.add(d));
+          }
+        } catch (e) {}
+      }
+
+      goToPage(4);
+      document.getElementById('runningTitle').textContent = 'Running...';
+      document.getElementById('runningMsg').textContent = 'Checking file compatibility...';
+      document.getElementById('progressFill').style.width = '10%';
+      document.getElementById('errorBox').classList.remove('visible');
+      document.getElementById('errorNav').style.display = 'none';
+
+      const compatError = await validateUploadedFiles();
+      if (compatError) {
+        document.getElementById('progressFill').style.width = '100%';
+        showError(compatError);
+        return;
+      }
+
+      document.getElementById('runningMsg').textContent = 'Uploading files...';
+
+      const fd = new FormData();
+      fd.append('mode', currentMode);
+      fd.append('folder_name', folderName);
+      fd.append('output_format', outputFormat);
+
+      if (currentMode === 'append' && baseFile) {
+        fd.append('base_file', baseFile, baseFile.name);
+      }
+      for (const f of dailyFiles) {
+        fd.append('files', f, f.webkitRelativePath || f.name);
+      }
+
+      try {
+        const res = await fetch('/api/process', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Failed to start compilation');
+        }
+        startPolling();
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    function showError(msg) {
+      document.getElementById('runningTitle').textContent = 'Error';
+      document.getElementById('runningMsg').textContent = 'Could not complete run.';
+      const box = document.getElementById('errorBox');
+      box.textContent = msg;
+      box.classList.add('visible');
+      document.getElementById('errorNav').style.display = 'flex';
+    }
+
+    function startPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        try {
+          const res = await fetch('/api/job');
+          const job = await res.json();
+          document.getElementById('runningMsg').textContent = `${job.message || 'Running...'} (${job.progress || 0}%)`;
+          document.getElementById('progressFill').style.width = `${job.progress || 0}%`;
+
+          if (job.status === 'done') {
+            clearInterval(pollTimer);
+            pollTimer = null;
+            await loadResults(job.active_month, job.output_format || outputFormat);
+          } else if (job.status === 'error') {
+            clearInterval(pollTimer);
+            pollTimer = null;
+            showError(job.error || job.message || 'An error occurred.');
+          }
+        } catch (e) {}
+      }, 700);
+    }
+
+    async function loadResults(monthName, fmtChoice) {
+      const res = await fetch(`/api/state?month=${encodeURIComponent(monthName)}`);
+      const state = await res.json();
+      const a = state.analytics;
+      if (!a) {
+        showError('Could not load compiled results.');
+        return;
+      }
+
+      latestAnalytics = a;
+      const ext = fmtChoice === 'csv' ? 'csv' : 'xlsx';
+      const fileName = `${monthName}.${ext}`;
+
+      document.getElementById('outFileTitle').textContent = fileName;
+      const dl = document.getElementById('downloadLink');
+      dl.href = `/api/download?month=${encodeURIComponent(monthName)}&format=${ext}`;
+      dl.textContent = `Download ${fileName}`;
+
+      // Clean structured Run Summary UI
+      document.getElementById('sumMonth').textContent = a.month_name || monthName;
+
+      // Determine which uploaded files were already in the existing workbook vs newly added
+      const compiledSet = new Set(a.compiled_dates || []);
+      let newlyAddedDays = (a.added_days || []).slice();
+      let alreadyInList = [];
+
+      if (a.skipped_files && a.skipped_files.length) {
+        alreadyInList = a.skipped_files.map(s => s.file);
+      } else if (currentMode === 'append' && dailyFiles.length) {
+        // Check uploaded daily files against pre-existing dates in the file
+        const uploadedDates = [];
+        for (const f of dailyFiles) {
+          const m = (f.name || '').match(/(\d{4}-\d{2}-\d{2})/);
+          if (m) uploadedDates.push({ file: f.name, date: m[1] });
+        }
+        if (uploadedDates.length && (a.terminal_lines || []).some(l => l.includes('already in'))) {
+          alreadyInList = uploadedDates.map(u => `${u.file} (${u.date})`);
+          newlyAddedDays = [];
+        } else if (uploadedDates.length && preExistingDates.size > 0) {
+          const dupes = uploadedDates.filter(u => preExistingDates.has(u.date));
+          const fresh = uploadedDates.filter(u => !preExistingDates.has(u.date));
+          if (dupes.length) {
+            alreadyInList = dupes.map(u => `${u.file} (${u.date})`);
+            newlyAddedDays = fresh.map(u => u.date);
+          }
+        }
+      }
+
+      const noticeBox = document.getElementById('alreadyNoticeBox');
+      if (currentMode === 'append' && alreadyInList.length > 0 && newlyAddedDays.length === 0) {
+        noticeBox.innerHTML = `<strong>Already in file:</strong> ${alreadyInList.join(', ')} is already on <strong>${fileName}</strong>. Nothing new needed to be added &mdash; you can download your file below.`;
+        noticeBox.classList.add('visible');
+      } else if (currentMode === 'append' && alreadyInList.length > 0 && newlyAddedDays.length > 0) {
+        const newShort = newlyAddedDays.map(d => d.slice(-2)).join(', ');
+        noticeBox.innerHTML = `<strong>Note:</strong> ${alreadyInList.join(', ')} was already on <strong>${fileName}</strong> and skipped. Added new day(s): <strong>${newShort}</strong>.`;
+        noticeBox.classList.add('visible');
+      } else {
+        noticeBox.classList.remove('visible');
+        noticeBox.innerHTML = '';
+      }
+
+      const addedShort = newlyAddedDays.map(d => d.slice(-2));
+      document.getElementById('sumAddedDays').textContent =
+        addedShort.length ? addedShort.join(', ') : (alreadyInList.length ? 'none (already in file)' : 'none');
+      document.getElementById('sumDaysRatio').textContent = a.days_ratio || '—';
+      document.getElementById('sumTotalSims').textContent = fmt(a.total_sims);
+      document.getElementById('sumActiveSims').textContent = fmt(a.sims_with_usage);
+      document.getElementById('sumNewSims').textContent = fmt(a.new_sims_added);
+
+      const missBox = document.getElementById('missingContainer');
+      if (a.missing_days && a.missing_days.length) {
+        const pills = a.missing_days.map(d => `<span class="day-pill">${d}</span>`).join('');
+        missBox.innerHTML = `
+          <div class="missing-row">
+            <span class="missing-label">Missing Days</span>
+            <div class="missing-days-list">${pills}</div>
+          </div>
+        `;
+      } else if (a.days_compiled === a.days_in_month) {
+        missBox.innerHTML = `<div class="complete-row">All days are in, the month is complete.</div>`;
+      } else {
+        missBox.innerHTML = '';
+      }
+
+      // Summary table
+      const tbody = document.getElementById('summaryTbody');
+      tbody.innerHTML = '';
+      (a.frequency_table || []).forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${r.label}</td><td class="num">${fmt(r.count)}</td>`;
+        tbody.appendChild(tr);
+      });
+      const gtr = document.createElement('tr');
+      gtr.className = 'total-row';
+      gtr.innerHTML = `<td>Grand Total</td><td class="num">${fmt(a.total_sims)}</td>`;
+      tbody.appendChild(gtr);
+
+      goToPage(5);
+    }
+
+    function drawChart(a) {
+      const box = document.getElementById('chartArea');
+      const rows = (a.frequency_table || []).filter(r => r.days > 0);
+      if (!rows.length) {
+        box.innerHTML = '';
+        return;
+      }
+
+      const W = box.clientWidth || 440;
+      const H = 230;
+      const padL = 52, padR = 18, padT = 24, padB = 32;
+      const plotW = Math.max(100, W - padL - padR);
+      const plotH = Math.max(80, H - padT - padB);
+
+      const maxV = Math.max(...rows.map(r => r.count), 1) * 1.18;
+      const yAt = v => padT + plotH - (v / maxV) * plotH;
+
+      let svg = `<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+
+      for (let t = 0; t <= 4; t++) {
+        const val = (maxV * t) / 4;
+        const y = yAt(val);
+        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e5e7eb" stroke-width="1" />`;
+        svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#6b7280" font-size="11">${fmt(Math.round(val))}</text>`;
+      }
+
+      const slotW = plotW / rows.length;
+      const barW = Math.min(44, Math.max(16, slotW * 0.5));
+      rows.forEach((r, i) => {
+        const cx = padL + slotW * i + slotW / 2;
+        const bx = cx - barW / 2;
+        const by = yAt(r.count);
+        const bh = Math.max(2, padT + plotH - by);
+        svg += `<rect x="${bx}" y="${by}" width="${barW}" height="${bh}" fill="#1d4ed8" rx="3" />`;
+        svg += `<text x="${cx}" y="${by - 6}" text-anchor="middle" fill="#111827" font-size="11" font-weight="600">${fmt(r.count)}</text>`;
+        svg += `<text x="${cx}" y="${padT + plotH + 18}" text-anchor="middle" fill="#374151" font-size="12">${r.label}</text>`;
+      });
+
+      svg += `</svg>`;
+      box.innerHTML = svg;
+    }
+
+    function resetAll() {
+      goToPage(1);
+    }
+
+    window.addEventListener('resize', () => {
+      if (latestAnalytics && document.getElementById('page5').classList.contains('active')) {
+        drawChart(latestAnalytics);
+      }
+    });
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('month')) {
+      loadResults(urlParams.get('month'), urlParams.get('format') || 'xlsx');
+    }
+  </script>
+</body>
+</html>
