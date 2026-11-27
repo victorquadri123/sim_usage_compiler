@@ -238,6 +238,7 @@ def process_upload_job(temp_dir, mode, folder_hint, output_format, base_file_inf
             day = su.clean(raw)
             del raw
             gc.collect()
+            sims_in_file = int(len(day))
             with_usage = int(day[su.USAGE_COL].notna().sum())
             table, new_count = su.add_day(table, day, col)
             del day
@@ -249,7 +250,7 @@ def process_upload_job(temp_dir, mode, folder_hint, output_format, base_file_inf
             per_file_logs.append({
                 "file": fname,
                 "skipped": False,
-                "sims_in_file": int(len(day)),
+                "sims_in_file": sims_in_file,
                 "with_usage": with_usage,
                 "new_sims": int(new_count),
             })
@@ -289,14 +290,13 @@ def process_upload_job(temp_dir, mode, folder_hint, output_format, base_file_inf
         if output_format == "csv":
             save_csv_output(table, csv_out_path, days_in_month)
             try_sync_desktop_output(out_filename, csv_out_path)
-            if not os.path.exists(xlsx_path):
-                su.save_report(table, xlsx_path, days_in_month, analytics=analytics)
         else:
             su.save_report(table, xlsx_path, days_in_month, analytics=analytics)
-            save_csv_output(table, csv_out_path, days_in_month)
             try_sync_desktop_output(out_filename, xlsx_path)
 
         table.to_csv(csv_cache_path, index=False)
+        del table
+        gc.collect()
 
         terminal_lines = format_terminal_lines(
             clean_month,
