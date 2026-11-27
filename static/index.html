@@ -550,9 +550,30 @@
           </div>
 
           <div>
-            <div class="title" style="margin-bottom:10px;">Chart</div>
+            <div class="title" style="margin-bottom:10px;">Active SIMs by Days With Usage</div>
             <div id="chartArea" class="chart-area"></div>
           </div>
+        </div>
+      </div>
+
+      <!-- Daily Data Consumption Trend Table & Chart Box -->
+      <div class="box">
+        <div class="title" style="margin-bottom:12px;">Daily Data Consumption Trend (MB)</div>
+        <div id="trendChartArea" class="chart-area" style="margin-bottom:16px;"></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th class="num">Active SIMs</th>
+                <th class="num">New Active SIMs</th>
+                <th class="num">Stopped SIMs</th>
+                <th class="num">Total Usage (MB)</th>
+                <th class="num">Daily Change (%)</th>
+              </tr>
+            </thead>
+            <tbody id="dailyTrendTbody"></tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -982,6 +1003,24 @@
       gtr.innerHTML = `<td>Grand Total</td><td class="num">${fmt(a.total_sims)}</td>`;
       tbody.appendChild(gtr);
 
+      // Daily Data Consumption Trend table (without Status column)
+      const dtbody = document.getElementById('dailyTrendTbody');
+      dtbody.innerHTML = '';
+      (a.daily_table || []).forEach(r => {
+        const tr = document.createElement('tr');
+        const mbStr = Number(r.total_mb || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const pctStr = Number(r.usage_pct_change || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        tr.innerHTML = `
+          <td>${r.date}</td>
+          <td class="num">${fmt(r.active_sims)}</td>
+          <td class="num">${fmt(r.newly_active)}</td>
+          <td class="num">${fmt(r.stopped_sims)}</td>
+          <td class="num">${mbStr}</td>
+          <td class="num">${pctStr}</td>
+        `;
+        dtbody.appendChild(tr);
+      });
+
       goToPage(5);
     }
 
@@ -1021,6 +1060,54 @@
         svg += `<rect x="${bx}" y="${by}" width="${barW}" height="${bh}" fill="#1d4ed8" rx="3" />`;
         svg += `<text x="${cx}" y="${by - 6}" text-anchor="middle" fill="#111827" font-size="11" font-weight="600">${fmt(r.count)}</text>`;
         svg += `<text x="${cx}" y="${padT + plotH + 18}" text-anchor="middle" fill="#374151" font-size="12">${r.label}</text>`;
+      });
+
+      svg += `</svg>`;
+      box.innerHTML = svg;
+      drawTrendChart(a);
+    }
+
+    function drawTrendChart(a) {
+      const box = document.getElementById('trendChartArea');
+      if (!box) return;
+      const rows = a.daily_table || [];
+      if (!rows.length) {
+        box.innerHTML = '';
+        return;
+      }
+
+      const W = box.clientWidth || 680;
+      const H = 230;
+      const padL = 58, padR = 32, padT = 26, padB = 34;
+      const plotW = Math.max(100, W - padL - padR);
+      const plotH = Math.max(80, H - padT - padB);
+
+      const vals = rows.map(r => Number(r.total_mb || 0));
+      const maxV = Math.max(...vals, 1) * 1.15;
+      const yAt = v => padT + plotH - (v / maxV) * plotH;
+      const xAt = i => rows.length === 1 ? padL + plotW / 2 : padL + (i / (rows.length - 1)) * plotW;
+
+      let svg = `<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+
+      for (let t = 0; t <= 4; t++) {
+        const val = (maxV * t) / 4;
+        const y = yAt(val);
+        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e5e7eb" stroke-width="1" />`;
+        svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#6b7280" font-size="11">${Math.round(val)}</text>`;
+      }
+
+      const pts = rows.map((r, i) => `${xAt(i)},${yAt(vals[i])}`).join(' ');
+      if (rows.length > 1) {
+        svg += `<polyline fill="none" stroke="#1d4ed8" stroke-width="2.25" points="${pts}" />`;
+      }
+
+      rows.forEach((r, i) => {
+        const cx = xAt(i);
+        const cy = yAt(vals[i]);
+        const lbl = vals[i].toFixed(2);
+        svg += `<circle cx="${cx}" cy="${cy}" r="4" fill="#1d4ed8" />`;
+        svg += `<text x="${cx}" y="${cy - 9}" text-anchor="middle" fill="#111827" font-size="11" font-weight="600">${lbl}</text>`;
+        svg += `<text x="${cx}" y="${padT + plotH + 18}" text-anchor="middle" fill="#374151" font-size="11">${r.date}</text>`;
       });
 
       svg += `</svg>`;

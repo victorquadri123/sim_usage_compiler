@@ -475,7 +475,46 @@ def save_report(table, path, days_in_month, analytics=None):
         ws = writer.sheets["Summary"]
         ws.set_column(0, 1, 18)
 
-        # Frequency chart placed cleanly next to the Summary table (Column D)
+        # Build daily consumption rows (from analytics if provided, otherwise directly from table)
+        if analytics and analytics.get("daily_table"):
+            daily_source = analytics["daily_table"]
+        else:
+            year_i, mon_i, name_i = infer_month_info("", day_cols)
+            daily_source = build_analytics(table, year_i, mon_i, name_i)["daily_table"]
+
+        if daily_source:
+            daily_df = pd.DataFrame([
+                {
+                    "Date": r["date"],
+                    "Active SIMs": r["active_sims"],
+                    "New Active SIMs": r["newly_active"],
+                    "Stopped SIMs": r["stopped_sims"],
+                    "Total Usage (MB)": r["total_mb"],
+                    "Daily Change (%)": r["usage_pct_change"],
+                }
+                for r in daily_source
+            ])
+            daily_df.to_excel(writer, sheet_name="Summary", startrow=0, startcol=3, index=False)
+            ws.set_column(3, 8, 18)
+
+            n_daily = len(daily_df)
+            if n_daily >= 1:
+                trend_chart = wb.add_chart({"type": "line"})
+                trend_chart.add_series({
+                    "name": "Daily Data Usage (MB)",
+                    "categories": ["Summary", 1, 3, n_daily, 3],
+                    "values": ["Summary", 1, 7, n_daily, 7],
+                    "marker": {"type": "circle", "size": 6},
+                    "data_labels": {"value": True},
+                    "line": {"color": "#1E40AF", "width": 2.25},
+                })
+                trend_chart.set_title({"name": "Daily Data Consumption Trend (MB)"})
+                trend_chart.set_x_axis({"name": "Date"})
+                trend_chart.set_y_axis({"name": "Usage (MB)"})
+                trend_chart.set_size({"width": 540, "height": 300})
+                ws.insert_chart(max(len(rows), n_daily) + 2, 3, trend_chart)
+
+        # Frequency chart (1/30 .. N/30 active SIMs)
         n_freq = len(rows) - 1  # exclude Grand Total
         start_freq_row = 2 if (n_freq > 1 and rows[0]["Days With Usage"].startswith("0/")) else 1
         if n_freq >= start_freq_row:
@@ -490,8 +529,8 @@ def save_report(table, path, days_in_month, analytics=None):
             freq_chart.set_title({"name": "Active SIMs by Days With Usage"})
             freq_chart.set_x_axis({"name": "Days With Usage"})
             freq_chart.set_y_axis({"name": "Number of SIMs"})
-            freq_chart.set_size({"width": 520, "height": 310})
-            ws.insert_chart(1, 3, freq_chart)
+            freq_chart.set_size({"width": 500, "height": 300})
+            ws.insert_chart(len(rows) + 2, 0, freq_chart)
 
 
 def main():
