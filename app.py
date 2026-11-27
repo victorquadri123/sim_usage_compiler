@@ -1,5 +1,5 @@
 import calendar
-import cgi
+import gc
 import json
 import os
 import re
@@ -10,6 +10,11 @@ import time
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
+
+try:
+    import cgi
+except ImportError:
+    cgi = None
 
 import pandas as pd
 
@@ -231,8 +236,12 @@ def process_upload_job(temp_dir, mode, folder_hint, output_format, base_file_inf
                 continue
 
             day = su.clean(raw)
+            del raw
+            gc.collect()
             with_usage = int(day[su.USAGE_COL].notna().sum())
             table, new_count = su.add_day(table, day, col)
+            del day
+            gc.collect()
             total_new_sims += new_count
             existing_days.add(date)
             added.append(date)

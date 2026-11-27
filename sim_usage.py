@@ -1,5 +1,6 @@
 import calendar
 import csv
+import gc
 import math
 import os
 import re
@@ -462,7 +463,11 @@ def save_report(table, path, days_in_month, analytics=None):
     rows.append({"Days With Usage": "Grand Total", "Number of SIMs": int(len(out))})
     summary = pd.DataFrame(rows)
 
-    with pd.ExcelWriter(path, engine="xlsxwriter") as writer:
+    with pd.ExcelWriter(
+        path,
+        engine="xlsxwriter",
+        engine_kwargs={"options": {"strings_to_urls": False}},
+    ) as writer:
         out.to_excel(writer, sheet_name="SIM_Usage", index=False)
         summary.to_excel(writer, sheet_name="Summary", index=False)
 
